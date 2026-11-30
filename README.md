@@ -59,6 +59,12 @@ hast. Danach installiert es sich silent
 (`wine Setup.exe /SILENT /NOCANCEL /NOICONS /SUPPRESSMSGBOXES`), gefolgt von den
 DLCs und der einmaligen Lizenz-Aktivierung mit deinem `GAME_SERIAL`.
 
+Beim **Stoppen** (Panel schickt `SIGINT`) beendet `start-game.mjs --stop` die
+Spiel-Session über das Portal. Das Skript wartet dann, bis der Prozess
+`FarmingSimulator2025Game.exe` weg ist, höchstens `SHUTDOWN_TIMEOUT` Sekunden
+(Standard `60`), und beendet erst danach Wine. So wird ein langsames Speichern
+nicht abgeschnitten. Der Auto-Kill im Panel sollte über diesem Wert liegen.
+
 ## Setup
 
 ### 1. Image bauen & pushen

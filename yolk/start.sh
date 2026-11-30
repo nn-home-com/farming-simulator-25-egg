@@ -140,10 +140,27 @@ wine explorer /desktop=fs25,1280x720 "${GAME_DIR}/dedicatedServer.exe" >>"$WINE_
 WINE_PID=$!
 
 # ---- 8. Clean shutdown handler ------------------------------------------------
+# "Stop" in the web portal only ends the game session; the session process saves
+# and exits on its own, while dedicatedServer.exe (the portal) keeps running.
+# Wait for the session process to be gone before tearing Wine down, so a slow
+# save is not cut off. SHUTDOWN_TIMEOUT caps the wait (keep it below the panel's
+# auto-kill time).
+GAME_PROCESS="FarmingSimulator2025Game.exe"
+SHUTDOWN_TIMEOUT="${SHUTDOWN_TIMEOUT:-60}"
 shutdown() {
+    trap - SIGINT SIGTERM
     log "Shutdown requested — stopping FS25 server..."
     node "${FS25_LIB}/start-game.mjs" --stop >/dev/null 2>&1 || true
-    sleep 3
+    waited=0
+    while pgrep -f "$GAME_PROCESS" >/dev/null 2>&1 && [ "$waited" -lt "$SHUTDOWN_TIMEOUT" ]; do
+        sleep 1
+        waited=$((waited + 1))
+    done
+    if pgrep -f "$GAME_PROCESS" >/dev/null 2>&1; then
+        warn "Game session still running after ${SHUTDOWN_TIMEOUT}s, stopping Wine anyway."
+    else
+        log "Game session ended after ${waited}s."
+    fi
     wineserver -k >/dev/null 2>&1 || true
     kill "$WINE_PID"  >/dev/null 2>&1 || true
     kill "$TAIL_PID"  >/dev/null 2>&1 || true
