@@ -23,11 +23,7 @@ mkdir -p "$DEDI_DIR"
 : "${PAUSE_IF_EMPTY:=2}"
 : "${MAP_ID:=MapUS}"
 
-# Older egg versions documented PAUSE_IF_EMPTY=0 as "off" and allowed 1 player,
-# but the GIANTS portal only knows 1 (never pause) / 2 (pause when empty) and 2-16
-# players. Map old values so existing servers keep working.
-[ "$PAUSE_IF_EMPTY" = "0" ] && PAUSE_IF_EMPTY=1
-[[ "$MAX_PLAYERS" =~ ^[0-9]+$ ]] && [ "$MAX_PLAYERS" -lt 2 ] && MAX_PLAYERS=2
+# Values are checked and normalised by lib/validate.sh before this runs.
 
 # Values end up inside XML via sed, so escape them twice: first for XML
 # (&, <, >, quotes), then for the sed replacement (\, & and the | delimiter).

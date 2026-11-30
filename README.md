@@ -37,6 +37,7 @@ yolk/                           # das Docker-Image (selbst bauen + pushen)
   entrypoint.sh                 # Pterodactyl-Entrypoint (wertet $STARTUP aus)
   start.sh                      # Lifecycle: install -> update -> configure -> run -> log
   lib/
+    validate.sh                 # prüft und bereinigt alle Egg-Variablen beim Start
     download-game.sh            # holt Spiel + DLCs mit deinem Serial vom GIANTS-Portal
     install-game.sh             # Silent-Install + CD-Key + DLCs
     update-game.sh              # Spiel-Updates über den offiziellen GIANTS-Updater
@@ -139,6 +140,14 @@ Mindestens `GAME_SERIAL` (CD-Key) und `WEB_PASSWORD`. Optional: `AUTO_DOWNLOAD`
 (Standard `true`), `DOWNLOAD_DLC` (Standard `true`) und `AUTO_UPDATE` (Standard
 `true`). Dann Server starten – der erste Start dauert mehrere Minuten (bei
 Auto-Download länger: ~22 GB Basisspiel).
+
+**Eingabeprüfung:** Jede Variable hat im Egg eine Regel (Regex bzw. Wertebereich),
+das Panel weist ungültige Werte also schon beim Speichern ab. Beim Start prüft
+`lib/validate.sh` alles noch einmal (für ältere Egg-Stände, andere Panels oder Werte
+per API): Kleinigkeiten werden bereinigt (`" TRUE "` → `true`, Serial in
+Großbuchstaben mit Bindestrichen, Tabs/Zeilenumbrüche raus), Ungültiges wird mit
+Warnung in der Konsole durch den Standardwert ersetzt. Nur wenn `WEB_PORT` gleich
+dem Game-Port ist, bricht der Start mit einer Fehlermeldung ab.
 
 **Download-Kontingent:** Das GIANTS-Portal zählt pro Serial die Downloads
 („Downloads left“), und zwar schon beim Anfordern eines Download-Links. Das Egg

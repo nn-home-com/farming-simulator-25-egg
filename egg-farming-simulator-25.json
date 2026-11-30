@@ -31,12 +31,12 @@
     "variables": [
         {
             "name": "CD-Key / Serial",
-            "description": "Your FS25 server CD-key. Used on first boot to download your copy from the official GIANTS portal and to generate the license files. Leave empty only if you upload the installer AND pre-activated *.dat files manually.",
+            "description": "Your FS25 server CD-key in the form XXXXX-XXXXX-XXXXX-XXXXX (dashes and spaces optional, letters are uppercased). Used to download your copy from the official GIANTS portal and to activate it. Leave empty only if you upload the installer AND pre-activated *.dat files manually.",
             "env_variable": "GAME_SERIAL",
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:64"
+            "rules": "nullable|string|regex:/^\\s*[A-Za-z0-9]{5}[- ]?[A-Za-z0-9]{5}[- ]?[A-Za-z0-9]{5}[- ]?[A-Za-z0-9]{5}\\s*$/"
         },
         {
             "name": "Auto-download game",
@@ -81,25 +81,25 @@
             "default_value": "FS25 Server",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:60"
+            "rules": "required|string|max:60|regex:/^[^\\x00-\\x1F\\x7F]+$/"
         },
         {
             "name": "Web portal username",
-            "description": "Login for the dedicated-server web management portal.",
+            "description": "Login for the dedicated-server web management portal (letters, digits, _ . -; up to 32 characters).",
             "env_variable": "WEB_USERNAME",
             "default_value": "admin",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:32"
+            "rules": "required|string|regex:/^[A-Za-z0-9_.-]{1,32}$/"
         },
         {
             "name": "Web portal password",
-            "description": "Password for the web management portal. Change this!",
+            "description": "Password for the web management portal, 4 to 64 characters. Change the default!",
             "env_variable": "WEB_PASSWORD",
             "default_value": "changeme",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:64"
+            "rules": "required|string|between:4,64|regex:/^[^\\x00-\\x1F\\x7F]+$/"
         },
         {
             "name": "Web portal port",
@@ -117,7 +117,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:64"
+            "rules": "nullable|string|max:64|regex:/^[^\\x00-\\x1F\\x7F]*$/"
         },
         {
             "name": "Game join password",
@@ -126,7 +126,7 @@
             "default_value": "",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "nullable|string|max:64"
+            "rules": "nullable|string|max:64|regex:/^[^\\x00-\\x1F\\x7F]*$/"
         },
         {
             "name": "Max players",
@@ -139,21 +139,21 @@
         },
         {
             "name": "Map ID",
-            "description": "Map to load, e.g. MapUS, MapFR, MapAlpine, or a mod map id.",
+            "description": "Map to load: MapUS, MapEU, MapAS, or a mod map id (letters, digits, _ . -).",
             "env_variable": "MAP_ID",
             "default_value": "MapUS",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:64"
+            "rules": "required|string|regex:/^[A-Za-z0-9_.-]{1,64}$/"
         },
         {
             "name": "Language",
-            "description": "Server language code (en, de, fr, ...).",
+            "description": "Server language as a two-letter code, e.g. en, de, fr, pl.",
             "env_variable": "SERVER_LANGUAGE",
             "default_value": "en",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:5"
+            "rules": "required|string|regex:/^[a-z]{2}$/"
         },
         {
             "name": "Crossplay allowed",
@@ -184,21 +184,21 @@
         },
         {
             "name": "Auto-save interval (minutes)",
-            "description": "Minutes between autosaves, e.g. 15 or 30 (whole numbers are fine). Important: GIANTS does not save the game when the server is stopped or restarted; only autosaves and in-game saves are kept, so everything since the last autosave is lost on a stop. Choose this interval according to how much play time you can afford to lose.",
+            "description": "Minutes between autosaves (1-1440), e.g. 15 or 30. Important: GIANTS does not save the game when the server is stopped or restarted; only autosaves and in-game saves are kept, so everything since the last autosave is lost on a stop. Choose this interval according to how much play time you can afford to lose.",
             "env_variable": "AUTO_SAVE_INTERVAL",
             "default_value": "180.000000",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:16"
+            "rules": "required|numeric|between:1,1440"
         },
         {
             "name": "Stats interval",
-            "description": "Statistics write interval in minutes (float).",
+            "description": "Statistics write interval in minutes (1-10080).",
             "env_variable": "STATS_INTERVAL",
             "default_value": "360.000000",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|string|max:16"
+            "rules": "required|numeric|between:1,10080"
         }
     ]
 }

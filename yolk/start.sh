@@ -42,6 +42,14 @@ log()  { echo -e "\e[36m[fs25]\e[0m $*"; }
 warn() { echo -e "\e[33m[fs25] WARN:\e[0m $*"; }
 err()  { echo -e "\e[31m[fs25] ERROR:\e[0m $*"; }
 
+# ---- 0. Check and normalise all egg variables (see lib/validate.sh) -----------
+# shellcheck source=lib/validate.sh
+source "${FS25_LIB}/validate.sh"
+if [ "$VALIDATION_FAILED" -ne 0 ]; then
+    err "Fix the settings above in the panel, then start the server again."
+    exit 1
+fi
+
 mkdir -p "$INSTALLER_DIR" "$DLC_DIR"
 
 # ---- Compliance notice --------------------------------------------------------
