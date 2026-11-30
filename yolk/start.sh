@@ -5,6 +5,8 @@
 #   2. Initialise the Wine prefix on first run.
 #   3. If the game is not installed yet, run the silent installer + DLCs and the
 #      one-time CD-key activation (see lib/install-game.sh).
+#   3b. Run GIANTS' auto-updater so the game matches the players' version
+#      (see lib/update-game.sh).
 #   4. Render the two config XMLs from the environment variables.
 #   5. Launch dedicatedServer.exe (the web control portal on $WEB_PORT).
 #   6. Ask the web portal to start the actual game session.
@@ -56,6 +58,11 @@ compliance_notice() {
     echo "=============================================================="
 }
 compliance_notice
+
+if [ "$WEB_PASSWORD" = "changeme" ]; then
+    warn "WEB_PASSWORD is still the default 'changeme'. Anyone who can reach the"
+    warn "web portal port can take over the server. Set your own password."
+fi
 
 # ---- 1. Virtual display -------------------------------------------------------
 log "Starting virtual display (Xvfb on ${DISPLAY})..."
@@ -115,6 +122,11 @@ else
     bash "${FS25_LIB}/install-game.sh" --dlc-only || warn "DLC pass reported problems (continuing)."
 fi
 
+# ---- 3b. Game updates ---------------------------------------------------------
+# Run GIANTS' own auto-updater so the server matches the clients' game version
+# (see lib/update-game.sh). Never blocks the start.
+bash "${FS25_LIB}/update-game.sh" || warn "Update check reported problems (continuing)."
+
 # ---- 4. Render configuration from environment ---------------------------------
 bash "${FS25_LIB}/configure.sh"
 
@@ -140,11 +152,13 @@ wine explorer /desktop=fs25,1280x720 "${GAME_DIR}/dedicatedServer.exe" >>"$WINE_
 WINE_PID=$!
 
 # ---- 8. Clean shutdown handler ------------------------------------------------
-# "Stop" in the web portal only ends the game session; the session process saves
-# and exits on its own, while dedicatedServer.exe (the portal) keeps running.
-# Wait for the session process to be gone before tearing Wine down, so a slow
-# save is not cut off. SHUTDOWN_TIMEOUT caps the wait (keep it below the panel's
-# auto-kill time).
+# "Stop" in the web portal ends the game session (dedicatedServer.exe, the
+# portal, keeps running). Note that GIANTS does NOT save the game on "Stop": it
+# terminates the session within about a second (verified 2026-11 on 1.20). Only
+# autosaves and in-game saves end up on disk, see AUTO_SAVE_INTERVAL.
+# We still wait for the session process to be gone before tearing Wine down, so
+# it can finish whatever it does on exit. SHUTDOWN_TIMEOUT caps the wait (keep it
+# below the panel's auto-kill time).
 GAME_PROCESS="FarmingSimulator2025Game.exe"
 SHUTDOWN_TIMEOUT="${SHUTDOWN_TIMEOUT:-60}"
 shutdown() {
@@ -171,7 +185,7 @@ trap shutdown SIGINT SIGTERM
 
 # ---- 6. Wait for the web portal, then start the game session ------------------
 log "Waiting for web portal on ${WEB_HOST}:${WEB_PORT}..."
-for i in $(seq 1 60); do
+for _ in $(seq 1 60); do
     if nc -z "$WEB_HOST" "$WEB_PORT" 2>/dev/null; then
         log "Web portal is up."
         break

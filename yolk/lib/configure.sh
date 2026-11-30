@@ -23,25 +23,30 @@ mkdir -p "$DEDI_DIR"
 : "${PAUSE_IF_EMPTY:=2}"
 : "${MAP_ID:=MapUS}"
 
+# Values end up inside XML via sed, so escape them twice: first for XML
+# (&, <, >, quotes), then for the sed replacement (\, & and the | delimiter).
+# Without this a password like "a&b|c" breaks the config or the server start.
+xml_escape() {
+    local v="$1"
+    # The \& matters: since bash 5.2 an unescaped & in the replacement stands
+    # for the matched text (patsub_replacement).
+    v="${v//&/\&amp;}"; v="${v//</\&lt;}"; v="${v//>/\&gt;}"
+    v="${v//\"/\&quot;}"; v="${v//\'/\&apos;}"
+    printf '%s' "$v"
+}
+sed_escape() { printf '%s' "$1" | sed -e 's/[\\&|]/\\&/g'; }
+
 render() {
-    local tmpl="$1" out="$2"
-    sed \
-        -e "s|%%WEB_PORT%%|${WEB_PORT}|g" \
-        -e "s|%%WEB_USERNAME%%|${WEB_USERNAME}|g" \
-        -e "s|%%WEB_PASSWORD%%|${WEB_PASSWORD}|g" \
-        -e "s|%%SERVER_NAME%%|${SERVER_NAME}|g" \
-        -e "s|%%ADMIN_PASSWORD%%|${ADMIN_PASSWORD}|g" \
-        -e "s|%%GAME_PASSWORD%%|${GAME_PASSWORD}|g" \
-        -e "s|%%SAVEGAME_INDEX%%|${SAVEGAME_INDEX}|g" \
-        -e "s|%%MAX_PLAYERS%%|${MAX_PLAYERS}|g" \
-        -e "s|%%SERVER_PORT%%|${SERVER_PORT}|g" \
-        -e "s|%%LANGUAGE%%|${SERVER_LANGUAGE}|g" \
-        -e "s|%%AUTO_SAVE_INTERVAL%%|${AUTO_SAVE_INTERVAL}|g" \
-        -e "s|%%STATS_INTERVAL%%|${STATS_INTERVAL}|g" \
-        -e "s|%%CROSSPLAY%%|${CROSSPLAY}|g" \
-        -e "s|%%PAUSE_IF_EMPTY%%|${PAUSE_IF_EMPTY}|g" \
-        -e "s|%%MAP_ID%%|${MAP_ID}|g" \
-        "$tmpl" > "$out"
+    local tmpl="$1" out="$2" args=() key val
+    for key in WEB_PORT WEB_USERNAME WEB_PASSWORD SERVER_NAME ADMIN_PASSWORD \
+               GAME_PASSWORD SAVEGAME_INDEX MAX_PLAYERS SERVER_PORT AUTO_SAVE_INTERVAL \
+               STATS_INTERVAL CROSSPLAY PAUSE_IF_EMPTY MAP_ID; do
+        val="$(sed_escape "$(xml_escape "${!key}")")"
+        args+=(-e "s|%%${key}%%|${val}|g")
+    done
+    # The template placeholder is %%LANGUAGE%%, the variable SERVER_LANGUAGE.
+    args+=(-e "s|%%LANGUAGE%%|$(sed_escape "$(xml_escape "${SERVER_LANGUAGE}")")|g")
+    sed "${args[@]}" "$tmpl" > "$out"
 }
 
 render "${FS25_CONFIG}/dedicatedServer.xml.tmpl"       "${GAME_DIR}/dedicatedServer.xml"

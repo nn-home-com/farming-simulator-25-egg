@@ -35,14 +35,17 @@ egg-farming-simulator-25.json   # das Egg (in Pterodactyl/Calagopus importieren)
 yolk/                           # das Docker-Image (selbst bauen + pushen)
   Dockerfile
   entrypoint.sh                 # Pterodactyl-Entrypoint (wertet $STARTUP aus)
-  start.sh                      # Lifecycle: install -> configure -> run -> log
+  start.sh                      # Lifecycle: install -> update -> configure -> run -> log
   lib/
+    download-game.sh            # holt Spiel + DLCs mit deinem Serial vom GIANTS-Portal
     install-game.sh             # Silent-Install + CD-Key + DLCs
+    update-game.sh              # Spiel-Updates über den offiziellen GIANTS-Updater
     configure.sh                # rendert die Config-XMLs aus Env-Variablen
     start-game.mjs              # startet/stoppt die Spiel-Session via Web-Portal
   config/
     dedicatedServer.xml.tmpl
     dedicatedServerConfig.xml.tmpl
+.github/workflows/              # baut und veröffentlicht die Images (GHCR)
 ```
 
 ## Wie es funktioniert
@@ -59,11 +62,24 @@ hast. Danach installiert es sich silent
 (`wine Setup.exe /SILENT /NOCANCEL /NOICONS /SUPPRESSMSGBOXES`), gefolgt von den
 DLCs und der einmaligen Lizenz-Aktivierung mit deinem `GAME_SERIAL`.
 
+Bei **jedem Start** läuft vor dem Server einmal der offizielle
+**GIANTS-Updater** (der Launcher `FarmingSimulator2025.exe`). Er vergleicht die
+installierten Dateien mit dem GIANTS-Update-Server und lädt nur Geändertes nach.
+Der `dedicatedServer.exe` startet das Spiel direkt und überspringt diese Prüfung,
+ohne diesen Schritt bliebe der Server also auf der installierten Version, und
+Spieler mit neuerer Version könnten nicht joinen. Abschaltbar mit
+`AUTO_UPDATE=false`; Obergrenze `UPDATE_TIMEOUT` (Standard `3600` s).
+
 Beim **Stoppen** (Panel schickt `SIGINT`) beendet `start-game.mjs --stop` die
-Spiel-Session über das Portal. Das Skript wartet dann, bis der Prozess
-`FarmingSimulator2025Game.exe` weg ist, höchstens `SHUTDOWN_TIMEOUT` Sekunden
-(Standard `60`), und beendet erst danach Wine. So wird ein langsames Speichern
-nicht abgeschnitten. Der Auto-Kill im Panel sollte über diesem Wert liegen.
+Spiel-Session über das Portal, danach wird Wine beendet (spätestens nach
+`SHUTDOWN_TIMEOUT`, Standard `60` s; der Auto-Kill im Panel sollte darüber
+liegen).
+
+> ⚠️ **GIANTS speichert beim Stoppen nicht.** „Stop“ im Web-Portal beendet die
+> Session nach etwa einer Sekunde, ohne den Spielstand zu schreiben (geprüft mit
+> 1.20). Erhalten bleiben nur Autosaves und Speichern im Spiel. Stell
+> `AUTO_SAVE_INTERVAL` deshalb nicht zu lang ein und speichere vor einem
+> geplanten Neustart im Spiel (Admin-Login, Menü → Speichern).
 
 ## Setup
 
@@ -77,9 +93,13 @@ Es gibt zwei Dockerfiles:
 
 Vorgebaute Images liegen unter
 `ghcr.io/nn-home-com/farming-simulator-25-egg` (`:latest` = WineHQ 11,
-`:debian` = Wine 8 Fallback) und sind im Egg bereits hinterlegt.
+`:debian` = Wine 8 Fallback) und sind im Egg bereits hinterlegt. Sie werden bei
+jeder Änderung unter `yolk/` automatisch von GitHub Actions gebaut
+(`.github/workflows/build-images.yml`); jedes Image bekommt zusätzlich einen
+festen Tag `sha-<commit>` (bzw. `debian-sha-<commit>`), auf den man bei Problemen
+zurückgehen kann. Pull Requests werden nur gebaut, nicht veröffentlicht.
 
-Selbst bauen/pushen:
+Selbst bauen/pushen (z. B. für ein eigenes Registry):
 
 ```bash
 cd yolk
@@ -116,8 +136,29 @@ Dateimanager selbst hoch:
 ### 5. Variablen setzen
 
 Mindestens `GAME_SERIAL` (CD-Key) und `WEB_PASSWORD`. Optional: `AUTO_DOWNLOAD`
-(Standard `true`) und `DOWNLOAD_DLC` (Standard `true`). Dann Server starten – der
-erste Start dauert mehrere Minuten (bei Auto-Download länger: ~21 GB Basisspiel).
+(Standard `true`), `DOWNLOAD_DLC` (Standard `true`) und `AUTO_UPDATE` (Standard
+`true`). Dann Server starten – der erste Start dauert mehrere Minuten (bei
+Auto-Download länger: ~22 GB Basisspiel).
+
+**Download-Kontingent:** Das GIANTS-Portal zählt pro Serial die Downloads
+(„Downloads left“), und zwar schon beim Anfordern eines Download-Links. Das Egg
+fordert jeden Link deshalb nur an, wenn die Datei wirklich gebraucht wird (das
+Basisspiel nur bei der Erstinstallation, jedes DLC nur einmal) und merkt sich die
+Links in `installer/.download-urls` bzw. `dlc/.download-urls`. Neustarts und
+abgebrochene Downloads kosten so nichts. Den aktuellen Stand zeigt die Konsole
+beim Start („downloads left: …“). Spiel-Updates laufen über den GIANTS-Updater
+und zählen nicht.
+
+## Spieler: Serverliste und Sichtbarkeit
+
+- FS25 kennt **keine Direktverbindung per IP**. Spieler finden den Server nur in
+  der Serverliste im Spiel (Multiplayer → Spiel beitreten, nach Namen filtern).
+- Ein Dedicated Server meldet sich **immer** bei GIANTS' Serverliste an. Eine
+  Option „nicht öffentlich“ oder „nur LAN“ gibt es nicht. Zugriffsschutz ist das
+  **Join-Passwort** (`GAME_PASSWORD`); außerdem kann nur joinen, wer den
+  Game-Port (TCP+UDP) erreicht.
+- Admin- und Join-Passwort sollten verschieden sein: Mit dem Admin-Passwort
+  bekommt ein Spieler im Spiel volle Admin-Rechte.
 
 ## Was mit echtem Spiel verifiziert ist
 

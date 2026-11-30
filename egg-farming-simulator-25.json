@@ -4,7 +4,7 @@
         "version": "PTDL_v2",
         "update_url": null
     },
-    "exported_at": "2026-06-23T00:00:00+00:00",
+    "exported_at": "2026-11-30T00:00:00+00:00",
     "name": "Farming Simulator 25",
     "author": "janik@mielemeier.com",
     "description": "Headless FS25 dedicated server running under Wine. Just set your CD-key: on first boot the server downloads your own copy from the official GIANTS portal, installs it, activates the key, and starts itself (you can also upload the installer manually instead). Management via the FS25 web portal (default port 7999).",
@@ -49,8 +49,17 @@
         },
         {
             "name": "Auto-download DLCs",
-            "description": "Download and install the DLC installers your serial entitles you to. The GIANTS DLC installer is GUI-only and requires an online product-key activation, so the egg drives its dialogs automatically (about 30 seconds per DLC). Note: the web manager renders installed DLCs in red and shows \"One or more mods are corrupted\" — this is a display quirk of the GIANTS mod scanner, not an installation problem; the game engine loads and unlocks the DLC normally. Players on the Steam version who do not own a DLC will see it as missing.",
+            "description": "Download and install the DLC installers your serial entitles you to. Each DLC is requested from the GIANTS portal only once (the portal counts every request against the serial's download quota; the URL is cached in dlc/.download-urls). The GIANTS DLC installer is GUI-only and requires an online product-key activation, so the egg drives its dialogs automatically (about 30 seconds per DLC). Note: the web manager renders installed DLCs in red and shows \"One or more mods are corrupted\" — this is a display quirk of the GIANTS mod scanner, not an installation problem; the game engine loads and unlocks the DLC normally. Players on the Steam version who do not own a DLC will see it as missing.",
             "env_variable": "DOWNLOAD_DLC",
+            "default_value": "true",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:true,false"
+        },
+        {
+            "name": "Auto-update game",
+            "description": "On every start, run GIANTS' own auto-updater (the game launcher) before the server starts, so the server stays on the same game version as the players. Only changed files are downloaded, and it does not use the portal's download quota. Set to false to stay on the installed version.",
+            "env_variable": "AUTO_UPDATE",
             "default_value": "true",
             "user_viewable": true,
             "user_editable": true,
@@ -175,7 +184,7 @@
         },
         {
             "name": "Auto-save interval",
-            "description": "Auto-save interval in minutes (float, e.g. 180.000000).",
+            "description": "Auto-save interval in minutes (float, e.g. 30.000000). Important: GIANTS does not save the game when the server is stopped or restarted, only autosaves and in-game saves are kept. Progress since the last autosave is lost on every stop, so a short interval is safer.",
             "env_variable": "AUTO_SAVE_INTERVAL",
             "default_value": "180.000000",
             "user_viewable": true,
