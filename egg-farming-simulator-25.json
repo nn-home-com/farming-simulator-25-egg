@@ -130,12 +130,12 @@
         },
         {
             "name": "Max players",
-            "description": "Maximum number of simultaneous players (game supports up to 16).",
+            "description": "Maximum number of simultaneous players (the game allows 2 to 16).",
             "env_variable": "MAX_PLAYERS",
             "default_value": "12",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|integer|between:1,16"
+            "rules": "required|integer|between:2,16"
         },
         {
             "name": "Map ID",
@@ -166,12 +166,12 @@
         },
         {
             "name": "Pause if empty",
-            "description": "Pause behaviour when no players are connected (0 off, 2 default).",
+            "description": "Behaviour when no players are connected: 1 = keep running, 2 = pause as soon as the last player leaves (default).",
             "env_variable": "PAUSE_IF_EMPTY",
             "default_value": "2",
             "user_viewable": true,
             "user_editable": true,
-            "rules": "required|integer|between:0,2"
+            "rules": "required|integer|in:1,2"
         },
         {
             "name": "Savegame index",
@@ -183,8 +183,8 @@
             "rules": "required|integer|between:1,20"
         },
         {
-            "name": "Auto-save interval",
-            "description": "Auto-save interval in minutes (float, e.g. 30.000000). Important: GIANTS does not save the game when the server is stopped or restarted, only autosaves and in-game saves are kept. Progress since the last autosave is lost on every stop, so a short interval is safer.",
+            "name": "Auto-save interval (minutes)",
+            "description": "Minutes between autosaves, e.g. 15 or 30 (whole numbers are fine). Important: GIANTS does not save the game when the server is stopped or restarted; only autosaves and in-game saves are kept, so everything since the last autosave is lost on a stop. Choose this interval according to how much play time you can afford to lose.",
             "env_variable": "AUTO_SAVE_INTERVAL",
             "default_value": "180.000000",
             "user_viewable": true,

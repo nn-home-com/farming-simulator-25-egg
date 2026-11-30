@@ -155,8 +155,13 @@ und zählen nicht.
   der Serverliste im Spiel (Multiplayer → Spiel beitreten, nach Namen filtern).
 - Ein Dedicated Server meldet sich **immer** bei GIANTS' Serverliste an. Eine
   Option „nicht öffentlich“ oder „nur LAN“ gibt es nicht. Zugriffsschutz ist das
-  **Join-Passwort** (`GAME_PASSWORD`); außerdem kann nur joinen, wer den
-  Game-Port (TCP+UDP) erreicht.
+  **Join-Passwort** (`GAME_PASSWORD`).
+- **Port-Weiterleitung ist nicht nötig, und der Server ist auch ohne sie aus dem
+  Internet erreichbar.** Der Server hält von seinem Game-Port aus eine
+  UDP-Verbindung zu einem Vermittlungsserver (beobachtet: `148.251.48.12`) offen;
+  darüber bahnt GIANTS den Beitritt durch den Router hindurch an (NAT-Traversal /
+  Hole Punching). Den Game-Port nur an eine interne oder VPN-IP zu binden, macht
+  den Server also **nicht** privat.
 - Admin- und Join-Passwort sollten verschieden sein: Mit dem Admin-Passwort
   bekommt ein Spieler im Spiel volle Admin-Rechte.
 
