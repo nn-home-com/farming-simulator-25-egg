@@ -72,6 +72,17 @@ if [ "$WEB_PASSWORD" = "changeme" ]; then
     warn "web portal port can take over the server. Set your own password."
 fi
 
+# FS25 servers are always public: listed in the server list and joinable from the
+# internet through GIANTS' NAT traversal, even without port forwarding or when the
+# allocation is bound to a VPN IP. The join password is the only access control.
+log "Note: this server is PUBLIC. It is listed in the in-game server list and can be"
+log "joined from the internet even without port forwarding (GIANTS hole punching)."
+log "Details: https://github.com/nn-home-com/farming-simulator-25-egg#öffentliche-erreichbarkeit"
+if [ -z "${GAME_PASSWORD:-}" ]; then
+    warn "GAME_PASSWORD is empty: ANYONE who finds the server in the list can join."
+    warn "Set a join password in the panel."
+fi
+
 # ---- 1. Virtual display -------------------------------------------------------
 log "Starting virtual display (Xvfb on ${DISPLAY})..."
 Xvfb "$DISPLAY" -screen 0 1280x720x24 -nolisten tcp >/tmp/xvfb.log 2>&1 &

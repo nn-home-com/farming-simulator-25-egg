@@ -6,8 +6,16 @@ zu hosten – ohne Windows und ohne VNC.
 
 > ✅ **Status: funktioniert.** Mit echtem GIANTS-Serial + Installer
 > (FS25 1.20.0.0) komplett verifiziert: Silent-Install, automatische
-> CD-Key-Aktivierung, headless Spielstart, Server **ONLINE**. Siehe Abschnitt
+> CD-Key-Aktivierung, headless Spielstart, Server **ONLINE**; Update auf 1.25.1.0
+> über den GIANTS-Updater automatisch (November 2026). Siehe Abschnitt
 > „Was mit echtem Spiel verifiziert ist".
+
+> ⚠️ **Der Server ist immer öffentlich erreichbar** – auch ohne Port-Weiterleitung
+> und auch dann, wenn du den Port nur an ein VPN oder eine interne IP bindest. Er
+> steht in der öffentlichen Serverliste, und GIANTS vermittelt Spieler per
+> [Hole Punching](https://de.wikipedia.org/wiki/Hole_Punching) durch deinen
+> Router. Einziger Schutz ist das **Join-Passwort** (`GAME_PASSWORD`). Details:
+> [Öffentliche Erreichbarkeit](#öffentliche-erreichbarkeit).
 
 ## Voraussetzungen / Rechtliches
 
@@ -118,7 +126,9 @@ docker push ghcr.io/nn-home-com/farming-simulator-25-egg:latest
 ### 3. Server anlegen & Allocations
 
 - **Primäre Allocation** = Game-Port (Standard **10823**, TCP+UDP). Pterodactyl
-  setzt daraus automatisch `SERVER_PORT`.
+  setzt daraus automatisch `SERVER_PORT`. Eine Port-Weiterleitung im Router ist
+  **nicht** nötig, und die IP der Allocation entscheidet **nicht** darüber, wer
+  joinen kann (siehe [Öffentliche Erreichbarkeit](#öffentliche-erreichbarkeit)).
 - **Zweite Allocation** für das Web-Portal, gemappt auf Port **7999**
   (`WEB_PORT`).
 
@@ -158,21 +168,56 @@ abgebrochene Downloads kosten so nichts. Den aktuellen Stand zeigt die Konsole
 beim Start („downloads left: …“). Spiel-Updates laufen über den GIANTS-Updater
 und zählen nicht.
 
-## Spieler: Serverliste und Sichtbarkeit
+## Öffentliche Erreichbarkeit
+
+**Kurz: Jeder FS25 Dedicated Server ist aus dem Internet erreichbar und steht in
+der öffentlichen Serverliste. Das lässt sich nicht abschalten. Schütze ihn mit
+einem Join-Passwort.**
 
 - FS25 kennt **keine Direktverbindung per IP**. Spieler finden den Server nur in
   der Serverliste im Spiel (Multiplayer → Spiel beitreten, nach Namen filtern).
 - Ein Dedicated Server meldet sich **immer** bei GIANTS' Serverliste an. Eine
-  Option „nicht öffentlich“ oder „nur LAN“ gibt es nicht. Zugriffsschutz ist das
-  **Join-Passwort** (`GAME_PASSWORD`).
-- **Port-Weiterleitung ist nicht nötig, und der Server ist auch ohne sie aus dem
-  Internet erreichbar.** Der Server hält von seinem Game-Port aus eine
-  UDP-Verbindung zu einem Vermittlungsserver (beobachtet: `148.251.48.12`) offen;
-  darüber bahnt GIANTS den Beitritt durch den Router hindurch an (NAT-Traversal /
-  Hole Punching). Den Game-Port nur an eine interne oder VPN-IP zu binden, macht
-  den Server also **nicht** privat.
+  Option „nicht öffentlich“ oder „nur LAN“ gibt es nicht.
+- **Eine Port-Weiterleitung ist nicht nötig, und ihr Fehlen schützt auch nicht.**
+  Der Server baut selbst eine Verbindung nach außen auf, und GIANTS vermittelt
+  darüber den Beitritt durch den Router hindurch (siehe unten). Den Game-Port nur
+  an eine interne IP oder eine VPN-IP (WireGuard, NetBird, Tailscale, …) zu
+  binden, macht den Server deshalb **nicht** privat.
+- **Zugriffsschutz ist allein das Join-Passwort** (`GAME_PASSWORD`). Ohne Passwort
+  kann jeder joinen, der den Server in der Liste findet. Das Egg warnt beim Start,
+  wenn keins gesetzt ist.
 - Admin- und Join-Passwort sollten verschieden sein: Mit dem Admin-Passwort
   bekommt ein Spieler im Spiel volle Admin-Rechte.
+
+### Wie das funktioniert (NAT-Traversal / Hole Punching)
+
+Ein Router lässt normalerweise keine Verbindung von außen herein. Antworten auf
+Verbindungen, die von **innen** begonnen wurden, lässt er aber durch. Genau das
+nutzt GIANTS:
+
+```mermaid
+sequenceDiagram
+    participant S as FS25-Server (hinter deinem Router)
+    participant G as GIANTS-Vermittlungsserver
+    participant P as Spieler im Internet
+    S->>G: UDP vom Game-Port nach außen, regelmäßig wiederholt
+    Note over S,G: Der Router merkt sich die Verbindung<br/>und lässt Antworten darauf herein
+    P->>G: Spieler wählt den Server in der Liste
+    G-->>S: Bescheid: Spieler P will beitreten
+    S->>P: Server schickt Pakete an P (öffnet den Weg für P)
+    P->>S: Spieler verbindet sich direkt, durch das geöffnete Loch
+```
+
+Beobachtet mit `tcpdump`: Der Server hält von seinem Game-Port aus laufend eine
+UDP-Verbindung zu einem Vermittlungsserver offen (bei uns `148.251.48.12`), und
+zwar über das normale Netz, nicht über ein VPN. Hintergrund zum Verfahren:
+[Hole Punching (Wikipedia)](https://de.wikipedia.org/wiki/Hole_Punching),
+ausführlicher auf Englisch:
+[UDP hole punching](https://en.wikipedia.org/wiki/UDP_hole_punching).
+
+Wer den Server wirklich nur für eine geschlossene Gruppe will, müsste ihm den
+Internetzugang sperren. Dann funktioniert aber vermutlich auch der Beitritt über
+die Serverliste nicht mehr, und ohne Serverliste kann niemand joinen.
 
 ## Was mit echtem Spiel verifiziert ist
 
