@@ -102,6 +102,15 @@
             "rules": "required|string|between:4,64|regex:/^[^\\x00-\\x1F\\x7F]+$/"
         },
         {
+            "name": "Game port",
+            "description": "Optional. Port the game server uses (TCP+UDP). Leave empty to use the primary allocation. Set it if the server fails with 'Could not connect to the server' on the primary port. Must differ from the web portal port.",
+            "env_variable": "GAME_PORT",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|integer|between:1024,65535"
+        },
+        {
             "name": "Web portal port",
             "description": "Port for the admin web management portal. Used internally to auto-start the game session, so it always works even if not exposed. To reach the portal in your browser, add a second allocation and set this to that allocation's port number (default 7999).",
             "env_variable": "WEB_PORT",

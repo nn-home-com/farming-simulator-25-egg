@@ -129,6 +129,9 @@ docker push ghcr.io/nn-home-com/farming-simulator-25-egg:latest
   setzt daraus automatisch `SERVER_PORT`. Eine Port-Weiterleitung im Router ist
   **nicht** nötig, und die IP der Allocation entscheidet **nicht** darüber, wer
   joinen kann (siehe [Öffentliche Erreichbarkeit](#öffentliche-erreichbarkeit)).
+- **Abweichender Game-Port (optional):** `GAME_PORT` überschreibt die primäre
+  Allocation. Hilft, wenn der Server auf dem primären Port mit „Could not connect
+  to the server“ abbricht. Leer lassen = primäre Allocation.
 - **Zweite Allocation** für das Web-Portal, gemappt auf Port **7999**
   (`WEB_PORT`).
 
