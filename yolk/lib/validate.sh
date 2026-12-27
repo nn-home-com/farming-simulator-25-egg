@@ -118,6 +118,12 @@ _pattern WEB_USERNAME admin '^[A-Za-z0-9_.-]{1,32}$' "letters, digits, _ . - and
 _text    WEB_PASSWORD changeme 64
 _int     WEB_PORT     7999 1024 65535
 
+# ---- Game port ------------------------------------------------------------------
+# GAME_PORT is optional. Empty means: use the panel's primary allocation
+# (SERVER_PORT). The rest of the start only reads SERVER_PORT.
+_int     GAME_PORT    "${SERVER_PORT:-10823}" 1024 65535
+SERVER_PORT="$GAME_PORT"; export SERVER_PORT
+
 # ---- Game settings -------------------------------------------------------------
 _text    SERVER_NAME     "FS25 Server" 60
 _text    ADMIN_PASSWORD  "" 64
@@ -142,7 +148,7 @@ _int SHUTDOWN_TIMEOUT 60   5  3600
 # ---- Conflicts that make the server unusable -----------------------------------
 if [ -n "${SERVER_PORT:-}" ] && [ "$WEB_PORT" = "$SERVER_PORT" ]; then
     _verr "WEB_PORT (${WEB_PORT}) is the same as the game port. Give the web portal its own"
-    _verr "allocation and set WEB_PORT to that port number."
+    _verr "allocation and set WEB_PORT to that port number, or change GAME_PORT."
     VALIDATION_FAILED=1
 fi
 if [ -n "$ADMIN_PASSWORD" ] && [ "$ADMIN_PASSWORD" = "$GAME_PASSWORD" ]; then
